@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presenter Surveillance Matrix — Seminar Simulation</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #090d16;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 2rem;
+    }
+    .header {
+      border-bottom: 2px solid #334155;
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    h1 { color: #38bdf8; margin: 0; }
+    .badge {
+      background: #dc2626; color: white; padding: 0.25rem 0.75rem;
+      border-radius: 6px; font-weight: bold;
+    }
+    .toolbar {
+      display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+    }
+    .btn-action {
+      background: #2563eb; color: white; border: none; padding: 0.75rem 1.25rem;
+      border-radius: 8px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;
+    }
+    .btn-action:hover { background: #1d4ed8; }
+    .btn-danger { background: #dc2626; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-success { background: #16a34a; }
+    .btn-success:hover { background: #15803d; }
+    .btn-warning { background: #d97706; color: #0f172a; }
+    .btn-warning:hover { background: #b45309; color: white; }
+
+    .grid-layout {
+      display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;
+    }
+    .card {
+      background: #1e293b; border: 1px solid #334155; border-radius: 8px;
+      padding: 1.5rem; margin-bottom: 1.5rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid #334155; }
+    th { background: #0f172a; color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    tr:hover { background: #334155; }
+
+    .tag-fp {
+      font-family: monospace; background: #0284c7; color: white;
+      padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.85rem;
+    }
+    .tag-ew {
+      font-family: monospace; background: #059669; color: white;
+      padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.75rem; display: inline-block; margin: 0.1rem;
+    }
+    .warn-badge {
+      background: #eab308; color: #0f172a; font-size: 0.75rem; font-weight: bold;
+      padding: 0.15rem 0.4rem; border-radius: 4px; margin-left: 0.5rem;
+    }
+    .danger-badge {
+      background: #ef4444; color: white; font-size: 0.75rem; font-weight: bold;
+      padding: 0.15rem 0.4rem; border-radius: 4px; margin-left: 0.5rem;
+    }
+    .metric { display: flex; gap: 1.5rem; margin-bottom: 1.5rem; }
+    .metric-box {
+      background: #0f172a; border: 1px solid #334155; padding: 1rem; border-radius: 6px; flex: 1;
+    }
+    .metric-value { font-size: 1.8rem; font-weight: bold; color: #38bdf8; }
+    .risk-score { font-weight: bold; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85rem; }
+    .risk-low { background: #166534; color: #86efac; }
+    .risk-med { background: #854d0e; color: #fef08a; }
+    .risk-high { background: #991b1b; color: #fca5a5; }
+
+    .ctrl-group {
+      margin-bottom: 1.25rem; background: #0f172a; padding: 1rem;
+      border-radius: 6px; border: 1px solid #334155;
+    }
+    .ctrl-label { font-weight: bold; margin-bottom: 0.5rem; display: flex; justify-content: space-between; }
+    .slider {
+      width: 100%; height: 8px; border-radius: 4px; background: #334155; outline: none; accent-color: #f59e0b;
+    }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; }
+    .toggle-switch { position: relative; display: inline-block; width: 48px; height: 24px; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .slider-round {
+      position: absolute; cursor: pointer; inset: 0; background-color: #475569; transition: .4s; border-radius: 24px;
+    }
+    .slider-round:before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background-color: white; transition: .4s; border-radius: 50%;
+    }
+    input:checked + .slider-round { background-color: #dc2626; }
+    input:checked + .slider-round:before { transform: translateX(24px); }
+
+    .btn-preset {
+      width: 100%; background: #334155; color: white; border: 1px solid #475569;
+      padding: 0.6rem; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 0.5rem; text-align: left;
+    }
+    .btn-preset:hover { background: #475569; }
+
+    .pola-box {
+      background: #090d16; border: 1px solid #0284c7; border-radius: 8px; padding: 1rem; margin-bottom: 1rem;
+    }
+
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      align-items: center; justify-content: center; padding: 1rem; z-index: 100;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+      padding: 1.5rem; max-width: 450px; width: 100%; text-align: left;
+    }
+
+    .symbol-row {
+      display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;
+      background: #090d16; padding: 0.5rem; border-radius: 6px; border: 1px solid #334155;
+    }
+    .symbol-icon { font-size: 1.5rem; width: 30px; text-align: center; }
+    .symbol-name { flex: 1; font-size: 0.8rem; font-weight: bold; }
+    .input-num {
+      width: 60px; padding: 0.3rem; background: #1e293b; border: 1px solid #475569;
+      color: white; border-radius: 4px; text-align: center; font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Presenter Surveillance Matrix & Command Console</h1>
+    <span class="badge">LIVE SEMINAR AUDIT</span>
+  </div>
+
+  <!-- Master Presenter Action Toolbar -->
+  <div class="toolbar">
+    <button class="btn-action btn-danger" id="btn-open-freeze">🚨 Remote Freeze & Broadcast Notice</button>
+    <button class="btn-action btn-success" id="btn-unfreeze">▶️ Unfreeze Players</button>
+    <button class="btn-action btn-warning" id="btn-reset-session">🧹 Reset Seminar Session</button>
+    <a href="/api/export-telemetry" style="text-decoration: none;">
+      <button class="btn-action" style="background: #a855f7;">📥 Export Telemetry JSON</button>
+    </a>
+  </div>
+
+  <div class="metric">
+    <div class="metric-box">
+      <div>Active Devices</div>
+      <div class="metric-value" id="device-count">0</div>
+    </div>
+    <div class="metric-box">
+      <div>Duplicate Hardware</div>
+      <div class="metric-value" id="duplicate-count">0</div>
+    </div>
+    <div class="metric-box">
+      <div>Cross-Account Payments</div>
+      <div class="metric-value" id="link-count" style="color: #eab308;">0</div>
+    </div>
+    <div class="metric-box">
+      <div>Active Server RTP</div>
+      <div class="metric-value" id="active-rtp-metric" style="color: #f59e0b;">96%</div>
+    </div>
+  </div>
+
+  <div class="grid-layout">
+    <!-- Main Table -->
+    <div>
+      <div class="card">
+        <h2>Connected Player Devices & Telemetry</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Socket ID</th>
+              <th>Device Fingerprint</th>
+              <th>Spins / Speed</th>
+              <th>LDW Count</th>
+              <th>Effective RTP</th>
+              <th>Linked E-Wallets</th>
+              <th>Target Risk Score</th>
+            </tr>
+          </thead>
+          <tbody id="telemetry-table-body">
+            <tr>
+              <td colspan="7" style="text-align: center; color: #94a3b8;">Waiting for attendee device connections...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pola Myth-Buster & Server RNG Audit Ticker -->
+      <div class="card" style="border-color: #0284c7;">
+        <h3 style="margin-top: 0; color: #38bdf8;">🔬 Pola Myth-Buster & Server RNG Entropy Ticker</h3>
+        <p style="font-size: 0.8rem; color: #94a3b8;">Demonstrates 0.00% correlation between player click patterns ("pola slot") and server RNG seeds</p>
+
+        <div class="pola-box">
+          <div style="font-size: 0.85rem; color: #38bdf8; font-weight: bold; margin-bottom: 0.25rem;">PROVEN FACT FOR SEMINAR ATTENDEES:</div>
+          <div style="font-size: 0.8rem; color: #cbd5e1;">"Server spin outcomes are determined using cryptographic entropy seeds (128-bit hex). Player tap rhythms, timing delays, or pattern formulas ('pola slot') have exactly 0.00% mathematical correlation with server RNG."</div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Spin ID / Time</th>
+              <th>Socket ID</th>
+              <th>Detected Client "Pola"</th>
+              <th>Raw Cryptographic Entropy Seed</th>
+              <th>Outcome Payout</th>
+              <th>Pattern Correlation</th>
+            </tr>
+          </thead>
+          <tbody id="pola-ticker-body">
+            <tr>
+              <td colspan="6" style="text-align: center; color: #94a3b8;">No spins recorded yet in audit ticker.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Odds Manipulation Sidebar Console -->
+    <div>
+      <div class="card" style="border-color: #dc2626;">
+        <h3 style="margin-top: 0; color: #ef4444;">⚡ Odds Manipulation Console</h3>
+        <p style="font-size: 0.8rem; color: #94a3b8;">Live server-side RTP & psychological trap controls</p>
+
+        <!-- Base RTP Slider -->
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span>Base Server RTP</span>
+            <span id="lbl-rtp-val" style="color: #f59e0b;">96%</span>
+          </div>
+          <input type="range" min="0" max="100" value="96" class="slider" id="inp-rtp">
+        </div>
+
+        <!-- Dynamic Decay Mode -->
+        <div class="ctrl-group">
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight: bold;">Dynamic RTP Decay</div>
+              <div style="font-size: 0.75rem; color: #94a3b8;">Hooks player initially, decays over spin count</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="chk-decay">
+              <span class="slider-round"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Forced Near-Miss -->
+        <div class="ctrl-group">
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight: bold;">Forced Near-Miss Engine</div>
+              <div style="font-size: 0.75rem; color: #94a3b8;">Forces 2/3 matching scatters on loss spins</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="chk-nearmiss">
+              <span class="slider-round"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div style="margin-top: 1rem;">
+          <div style="font-size: 0.85rem; font-weight: bold; color: #94a3b8;">SEMINAR DEMO PRESETS:</div>
+          <button class="btn-preset" id="preset-fair">🟢 Fair Game (96% RTP, Flat)</button>
+          <button class="btn-preset" id="preset-decay">🟡 Psychological Trap (Hook -> Decay)</button>
+          <button class="btn-preset" id="preset-rigged">🔴 Maximum Rigging (15% RTP + Near-Miss)</button>
+        </div>
+      </div>
+
+      <!-- Symbol Appearance Frequency & Multiplier Customizer Card -->
+      <div class="card" style="border-color: #f59e0b;">
+        <h3 style="margin-top: 0; color: #f59e0b;">🎰 Symbol Frequency & Multiplier Settings</h3>
+        <p style="font-size: 0.8rem; color: #94a3b8;">Customize RNG spawn frequency weight and payout multipliers per symbol</p>
+
+        <div id="symbol-settings-container">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <button class="btn-action btn-success" id="btn-save-symbols" style="width: 100%; margin-top: 1rem; justify-content: center;">
+          💾 Apply Symbol Settings Live
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Broadcast Freeze Modal -->
+  <div class="modal-overlay" id="freeze-modal">
+    <div class="modal">
+      <h3 style="margin-top: 0; color: #ef4444;">🚨 Broadcast Remote Freeze Notice</h3>
+      <p style="font-size: 0.8rem; color: #94a3b8;">Freezes all attendee screens and overlays an educational modal</p>
+      
+      <div style="margin-bottom: 1rem;">
+        <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem; color: #94a3b8;">Preset Educational Alert</label>
+        <select id="freeze-preset-select" style="width: 100%; padding: 0.6rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 6px;">
+          <option value="surveillance">🚨 Surveillance Warning: Device & Payment Linked</option>
+          <option value="rtp">🚨 RTP Warning: Dynamic Decay Dropped Odds to 20%</option>
+          <option value="pola">🚨 Illusion Alert: "Pola Slot" Patterns Have 0% Correlation</option>
+          <option value="custom">✏️ Custom Message</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem; color: #94a3b8;">Notice Title</label>
+        <input type="text" id="freeze-inp-title" value="SURVEILLANCE & TRACKING DEMONSTRATION" style="width: 100%; padding: 0.6rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 6px; box-sizing: border-box;">
+      </div>
+
+      <div style="margin-bottom: 1.5rem;">
+        <label style="display: block; margin-bottom: 0.25rem; font-size: 0.85rem; color: #94a3b8;">Educational Message Body</label>
+        <textarea id="freeze-inp-body" rows="4" style="width: 100%; padding: 0.6rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 6px; box-sizing: border-box;">Notice: Your browser canvas fingerprint and hardware specs have linked your device across all mock payment profiles created during this seminar.</textarea>
+      </div>
+
+      <div style="display: flex; gap: 0.5rem;">
+        <button class="btn-action btn-danger" id="btn-submit-freeze" style="flex: 1;">Broadcast Freeze Now</button>
+        <button style="background: #475569; color: white; border: none; padding: 0.75rem 1rem; border-radius: 6px; cursor: pointer;" id="btn-close-freeze">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const deviceCountEl = document.getElementById('device-count');
+    const duplicateCountEl = document.getElementById('duplicate-count');
+    const linkCountEl = document.getElementById('link-count');
+    const activeRtpMetricEl = document.getElementById('active-rtp-metric');
+    const tableBody = document.getElementById('telemetry-table-body');
+    const polaTickerBody = document.getElementById('pola-ticker-body');
+    const symbolContainer = document.getElementById('symbol-settings-container');
+
+    // Controls
+    const inpRtp = document.getElementById('inp-rtp');
+    const lblRtpVal = document.getElementById('lbl-rtp-val');
+    const chkDecay = document.getElementById('chk-decay');
+    const chkNearMiss = document.getElementById('chk-nearmiss');
+
+    let currentSymbolsConfig = [
+      { id: 'WILD', symbol: '💎', name: 'Gem Wild', weight: 5, multiplier: 4 },
+      { id: 'CROWN', symbol: '👑', name: 'Crown Scatter', weight: 8, multiplier: 3 },
+      { id: 'SEVEN', symbol: '7️⃣', name: 'Lucky Seven', weight: 12, multiplier: 2 },
+      { id: 'BELL', symbol: '🔔', name: 'Bell', weight: 18, multiplier: 1.5 },
+      { id: 'CHERRY', symbol: '🍒', name: 'Cherry', weight: 25, multiplier: 1.0 },
+      { id: 'LEMON', symbol: '🍋', name: 'Lemon', weight: 32, multiplier: 0.5 }
+    ];
+
+    function renderSymbolSettings(symbols) {
+      if (symbols && symbols.length > 0) {
+        currentSymbolsConfig = symbols;
+      }
+      
+      symbolContainer.innerHTML = currentSymbolsConfig.map(s => `
+        <div class="symbol-row">
+          <span class="symbol-icon">${s.symbol}</span>
+          <span class="symbol-name">${s.name}</span>
+          <div style="font-size: 0.7rem; color: #94a3b8;">
+            <div>Freq (Wt)</div>
+            <input type="number" class="input-num inp-sym-weight" data-id="${s.id}" min="1" max="100" value="${s.weight}">
+          </div>
+          <div style="font-size: 0.7rem; color: #94a3b8; margin-left: 0.4rem;">
+            <div>Multiplier</div>
+            <input type="number" class="input-num inp-sym-mult" data-id="${s.id}" step="0.1" min="0.1" max="50" value="${s.multiplier}">
+          </div>
+        </div>
+      `).join('');
+    }
+
+    renderSymbolSettings(currentSymbolsConfig);
+
+    document.getElementById('btn-save-symbols').onclick = () => {
+      const updated = currentSymbolsConfig.map(s => {
+        const weightInput = document.querySelector(`.inp-sym-weight[data-id="${s.id}"]`);
+        const multInput = document.querySelector(`.inp-sym-mult[data-id="${s.id}"]`);
+        return {
+          id: s.id,
+          weight: weightInput ? Number(weightInput.value) : s.weight,
+          multiplier: multInput ? Number(multInput.value) : s.multiplier
+        };
+      });
+
+      socket.emit('update_symbols_config', updated);
+      alert('✅ Symbol appearance frequency & multiplier settings applied live!');
+    };
+
+    socket.on('symbols_config_updated', (symbols) => {
+      renderSymbolSettings(symbols);
+    });
+
+    // Toolbar Actions
+    const freezeModal = document.getElementById('freeze-modal');
+    document.getElementById('btn-open-freeze').onclick = () => freezeModal.classList.add('active');
+    document.getElementById('btn-close-freeze').onclick = () => freezeModal.classList.remove('active');
+
+    const presetSelect = document.getElementById('freeze-preset-select');
+    const inpTitle = document.getElementById('freeze-inp-title');
+    const inpBody = document.getElementById('freeze-inp-body');
+
+    presetSelect.onchange = () => {
+      const v = presetSelect.value;
+      if (v === 'surveillance') {
+        inpTitle.value = 'SURVEILLANCE & TRACKING DEMONSTRATION';
+        inpBody.value = 'Notice: Your browser canvas fingerprint and hardware specs have linked your device across all mock payment profiles created during this seminar.';
+      } else if (v === 'rtp') {
+        inpTitle.value = 'DYNAMIC RTP DECAY EXPOSED';
+        inpBody.value = 'Notice: After your initial 5 spins, the server silently decayed your payout odds from 98% down to 20%. Slot algorithms hook players before draining balances.';
+      } else if (v === 'pola') {
+        inpTitle.value = 'POLA SLOT ILLUSION DEBUNKED';
+        inpBody.value = 'Notice: Server spin outcomes are computed purely from 128-bit cryptographic seeds. Click timing, tap speed, or pattern schedules have 0.00% effect on outcomes.';
+      }
+    };
+
+    document.getElementById('btn-submit-freeze').onclick = () => {
+      socket.emit('broadcast_freeze_message', {
+        title: inpTitle.value,
+        message: inpBody.value
+      });
+      freezeModal.classList.remove('active');
+    };
+
+    document.getElementById('btn-unfreeze').onclick = () => {
+      socket.emit('unfreeze_screen');
+    };
+
+    document.getElementById('btn-reset-session').onclick = () => {
+      if (confirm('Are you sure you want to reset all seminar session data?')) {
+        socket.emit('reset_seminar_session');
+      }
+    };
+
+    socket.on('connect', () => {});
+
+    socket.on('connected', (data) => {
+      if (data.deceptionConfig) {
+        updateControlInputs(data.deceptionConfig);
+        if (data.deceptionConfig.symbols) {
+          renderSymbolSettings(data.deceptionConfig.symbols);
+        }
+      }
+    });
+
+    socket.on('deception_config_updated', (config) => {
+      updateControlInputs(config);
+    });
+
+    function updateControlInputs(config) {
+      inpRtp.value = config.rtp;
+      lblRtpVal.textContent = `${config.rtp}%`;
+      activeRtpMetricEl.textContent = `${config.rtp}%`;
+      chkDecay.checked = config.decayMode;
+      chkNearMiss.checked = config.nearMiss;
+      if (config.symbols) {
+        renderSymbolSettings(config.symbols);
+      }
+    }
+
+    function emitDeceptionUpdate() {
+      socket.emit('update_deception_config', {
+        rtp: Number(inpRtp.value),
+        decayMode: chkDecay.checked,
+        nearMiss: chkNearMiss.checked
+      });
+    }
+
+    inpRtp.oninput = () => {
+      lblRtpVal.textContent = `${inpRtp.value}%`;
+      emitDeceptionUpdate();
+    };
+
+    chkDecay.onchange = () => emitDeceptionUpdate();
+    chkNearMiss.onchange = () => emitDeceptionUpdate();
+
+    document.getElementById('preset-fair').onclick = () => {
+      socket.emit('update_deception_config', { rtp: 96, decayMode: false, nearMiss: false });
+    };
+    document.getElementById('preset-decay').onclick = () => {
+      socket.emit('update_deception_config', { rtp: 90, decayMode: true, nearMiss: false });
+    };
+    document.getElementById('preset-rigged').onclick = () => {
+      socket.emit('update_deception_config', { rtp: 15, decayMode: false, nearMiss: true });
+    };
+
+    socket.on('telemetry_update', (devices) => {
+      deviceCountEl.textContent = devices.length;
+      duplicateCountEl.textContent = devices.filter(d => d.isDuplicateDevice).length;
+      linkCountEl.textContent = devices.filter(d => d.multipleEwalletsOnHardware || d.sharedHardwareEwalletLink).length;
+
+      if (devices.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8;">No devices currently connected.</td></tr>';
+        return;
+      }
+
+      tableBody.innerHTML = devices.map(dev => {
+        let riskClass = 'risk-low';
+        let riskLabel = 'Standard Target';
+        if (dev.riskScore > 50) { riskClass = 'risk-high'; riskLabel = 'HIGH YIELD VIP TARGET'; }
+        else if (dev.riskScore > 20) { riskClass = 'risk-med'; riskLabel = 'Moderate Target'; }
+
+        const ewalletBadges = (dev.ewalletAccountsUsed || []).map(ew => `<span class="tag-ew">${ew}</span>`).join(' ') || '<span style="color: #64748b; font-size: 0.8rem;">No Top-Up</span>';
+
+        return `
+          <tr>
+            <td style="font-family: monospace;">${dev.socketId}</td>
+            <td>
+              <span class="tag-fp">${dev.deviceHash}</span>
+              ${dev.isDuplicateDevice ? `<span class="warn-badge">MULTI-ACCOUNT</span>` : ''}
+              ${dev.multipleEwalletsOnHardware ? `<span class="danger-badge">MULTI EWALLETS</span>` : ''}
+            </td>
+            <td>${dev.spinCount || 0} spins <span style="font-size: 0.75rem; color: #38bdf8;">(${dev.spinsPerMinute || 0}/min)</span></td>
+            <td style="font-weight: bold; color: #ec4899;">${dev.ldwCount || 0}x LDW</td>
+            <td style="font-weight: bold; color: #f59e0b;">${dev.effectiveRtp || 96}%</td>
+            <td>${ewalletBadges}</td>
+            <td><span class="risk-score ${riskClass}">${dev.riskScore} PTS (${riskLabel})</span></td>
+          </tr>
+        `;
+      }).join('');
+    });
+
+    socket.on('pola_audit_stream', (data) => {
+      const logs = data.logs || [];
+      if (logs.length === 0) {
+        polaTickerBody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #94a3b8;">No spins recorded yet in audit ticker.</td></tr>';
+        return;
+      }
+
+      polaTickerBody.innerHTML = logs.slice(0, 15).map(log => `
+        <tr>
+          <td style="font-family: monospace; font-size: 0.8rem;">${log.spinId}<br><span style="color: #64748b;">${new Date(log.timestamp).toLocaleTimeString()}</span></td>
+          <td style="font-family: monospace; font-size: 0.8rem;">${log.socketId}</td>
+          <td><span class="tag-ew" style="background: #475569;">${log.detectedPola}</span></td>
+          <td style="font-family: monospace; font-size: 0.75rem; color: #38bdf8;">${log.rawEntropySeed}</td>
+          <td style="font-weight: bold; color: ${log.isWin ? '#4ade80' : '#f87171'};">$${log.winAmount.toFixed(2)} ${log.isNearMiss ? '(Near Miss)' : ''}</td>
+          <td><span style="background: #15803d; color: white; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: bold;">0.00% (INDEPENDENT)</span></td>
+        </tr>
+      `).join('');
+    });
+  </script>
+</body>
+</html>

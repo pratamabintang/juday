@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Slot Simulation — Educational Tool</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 520px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .header-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      background: #0284c7;
+      color: white;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      margin-bottom: 0.5rem;
+    }
+    .slot-frame {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 3px solid #f59e0b;
+      border-radius: 16px;
+      padding: 1.5rem;
+      width: 100%;
+      box-shadow: 0 0 30px rgba(245, 158, 11, 0.25);
+      box-sizing: border-box;
+      text-align: center;
+      transition: border-color 0.3s;
+    }
+    .slot-frame.ldw-flash {
+      border-color: #ec4899;
+      animation: ldwGlow 0.4s infinite alternate;
+    }
+    @keyframes ldwGlow {
+      0% { box-shadow: 0 0 15px #ec4899; }
+      100% { box-shadow: 0 0 35px #f43f5e; }
+    }
+    .slot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      background: #090d16;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+    .balance-label { font-size: 0.75rem; color: #94a3b8; }
+    .balance-val { font-size: 1.5rem; font-weight: bold; color: #4ade80; }
+    
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      background: #090d16;
+      padding: 1rem;
+      border-radius: 12px;
+      border: 2px solid #334155;
+      margin-bottom: 1rem;
+    }
+    .slot-cell {
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.2rem;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+      transition: transform 0.15s ease-out, background-color 0.3s;
+      user-select: none;
+    }
+    .slot-cell.spinning {
+      filter: blur(1.5px);
+      transform: scale(0.95);
+    }
+    .slot-cell.cell-bounce {
+      animation: cellDropBounce 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .slot-cell.win-highlight {
+      background: #854d0e;
+      border-color: #f59e0b;
+      transform: scale(1.08);
+      box-shadow: 0 0 15px #f59e0b;
+    }
+
+    @keyframes cellDropBounce {
+      0% { transform: translateY(-18px) scale(1.1); }
+      60% { transform: translateY(6px) scale(0.95); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    .bet-selector { flex: 1; display: flex; gap: 0.4rem; }
+    .bet-btn {
+      flex: 1; background: #334155; color: white; border: 1px solid #475569;
+      padding: 0.5rem; border-radius: 6px; font-weight: bold; cursor: pointer;
+    }
+    .bet-btn.active { background: #f59e0b; color: #0f172a; border-color: #f59e0b; }
+
+    .speed-controls {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      background: #090d16;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+    .speed-btn {
+      background: #334155; color: white; border: 1px solid #475569;
+      padding: 0.4rem 0.75rem; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer;
+    }
+    .speed-btn.active { background: #a855f7; color: white; border-color: #c084fc; }
+
+    .spin-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white; border: none; padding: 1rem 2rem; border-radius: 10px;
+      font-size: 1.25rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); width: 100%;
+      letter-spacing: 0.05em; transition: transform 0.1s, filter 0.2s;
+    }
+    .spin-btn:disabled { background: #475569; box-shadow: none; cursor: not-allowed; }
+
+    .win-banner {
+      min-height: 48px; background: #090d16; border: 1px dashed #334155;
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      padding: 0.5rem 1rem; margin-top: 1rem; font-weight: bold; color: #38bdf8;
+    }
+    .win-banner.active-win { background: #064e3b; border-color: #10b981; color: #4ade80; }
+    .win-banner.active-ldw { background: #831843; border-color: #ec4899; color: #f472b6; }
+
+    .fp-footer { margin-top: 1.5rem; font-family: monospace; font-size: 0.75rem; color: #64748b; }
+
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      align-items: center; justify-content: center; padding: 1rem; z-index: 100;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+      padding: 1.5rem; max-width: 400px; width: 100%; text-align: left;
+    }
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; margin-bottom: 0.25rem; font-size: 0.85rem; color: #94a3b8; }
+    input, select {
+      width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid #334155;
+      background: #0f172a; color: white; box-sizing: border-box;
+    }
+    button.btn-sec {
+      background: #0284c7; color: white; border: none; padding: 0.5rem 1rem;
+      border-radius: 6px; font-weight: bold; cursor: pointer;
+    }
+
+    .freeze-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(9, 13, 22, 0.95); backdrop-filter: blur(10px);
+      align-items: center; justify-content: center; padding: 2rem; z-index: 999;
+      text-align: center;
+    }
+    .freeze-overlay.active { display: flex; }
+    .freeze-card {
+      background: #1e293b; border: 3px solid #dc2626; border-radius: 16px;
+      padding: 2.5rem; max-width: 500px; width: 100%;
+      box-shadow: 0 0 50px rgba(220, 38, 38, 0.5);
+    }
+    .freeze-icon { font-size: 4rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="header-badge">Seminar Educational Simulation</span>
+    
+    <div class="slot-frame" id="slot-frame">
+      <div class="slot-header">
+        <div>
+          <div class="balance-label">ACCOUNT BALANCE</div>
+          <div class="balance-val" id="user-balance">$100.00</div>
+        </div>
+        <button class="btn-sec" id="btn-open-topup">⚡ Deposit / Top-Up</button>
+      </div>
+
+      <!-- 3x3 Grid -->
+      <div class="slot-grid" id="slot-grid">
+        <div class="slot-cell" id="c-00">💎</div>
+        <div class="slot-cell" id="c-01">👑</div>
+        <div class="slot-cell" id="c-02">7️⃣</div>
+        <div class="slot-cell" id="c-10">🔔</div>
+        <div class="slot-cell" id="c-11">💎</div>
+        <div class="slot-cell" id="c-12">🍒</div>
+        <div class="slot-cell" id="c-20">🍒</div>
+        <div class="slot-cell" id="c-21">🍋</div>
+        <div class="slot-cell" id="c-22">👑</div>
+      </div>
+
+      <!-- Speed & Auto Controls -->
+      <div class="speed-controls">
+        <button class="speed-btn" id="btn-turbo">⚡ Turbo Spin: OFF</button>
+        <button class="speed-btn" id="btn-auto">🔁 Auto Spin (10)</button>
+      </div>
+
+      <!-- Bet Controls -->
+      <div class="controls-row">
+        <span style="font-size: 0.85rem; color: #94a3b8; font-weight: bold;">BET:</span>
+        <div class="bet-selector">
+          <button class="bet-btn active" data-bet="10">$10</button>
+          <button class="bet-btn" data-bet="25">$25</button>
+          <button class="bet-btn" data-bet="50">$50</button>
+          <button class="bet-btn" data-bet="100">$100</button>
+        </div>
+      </div>
+
+      <!-- Spin Button -->
+      <button class="spin-btn" id="btn-spin">🎰 SPIN ($10)</button>
+
+      <!-- Win Banner -->
+      <div class="win-banner" id="win-banner">
+        Press SPIN to start playing
+      </div>
+    </div>
+
+    <div class="fp-footer">
+      Device Hash: <span id="fp-hash" style="color: #38bdf8;">Computing...</span> | Server: <span id="conn-status" style="color: #4ade80;">Connected</span>
+    </div>
+  </div>
+
+  <!-- Top-Up Modal -->
+  <div class="modal-overlay" id="topup-modal">
+    <div class="modal">
+      <h3 style="margin-top: 0; color: #38bdf8;">Mock E-Wallet Top-Up</h3>
+      <div class="form-group">
+        <label>Payment Channel</label>
+        <select id="ew-provider">
+          <option value="DANA">DANA E-Wallet</option>
+          <option value="GoPay">GoPay</option>
+          <option value="OVO">OVO</option>
+          <option value="Bank BCA">Bank BCA</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Account Name</label>
+        <input type="text" id="ew-name" value="Seminar Player">
+      </div>
+      <div class="form-group">
+        <label>Account / Phone Number</label>
+        <input type="text" id="ew-number" value="081299990000">
+      </div>
+      <div class="form-group">
+        <label>Top-Up Amount ($)</label>
+        <select id="ew-amount">
+          <option value="50">$50.00</option>
+          <option value="100" selected>$100.00</option>
+          <option value="500">$500.00</option>
+        </select>
+      </div>
+      <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem;">
+        <button class="btn-sec" id="btn-submit-topup" style="flex: 1;">Confirm Deposit</button>
+        <button style="background: #475569; color: white; border: none; padding: 0.75rem 1rem; border-radius: 6px; cursor: pointer;" id="btn-close-topup">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Presenter Freeze Overlay -->
+  <div class="freeze-overlay" id="freeze-overlay">
+    <div class="freeze-card">
+      <div class="freeze-icon">🚨</div>
+      <h2 id="freeze-title" style="color: #ef4444; margin-top: 0;">SEMINAR EDUCATIONAL PAUSE</h2>
+      <p id="freeze-message" style="font-size: 1.1rem; line-height: 1.5; color: #f1f5f9;">
+        Please look at the main projector screen. The presenter is demonstrating a key gambling deception concept.
+      </p>
+      <div style="background: #0f172a; padding: 1rem; border-radius: 8px; font-size: 0.85rem; color: #94a3b8; margin-top: 1.5rem;">
+        Screen temporarily paused by Seminar Presenter
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/fingerprint.js"></script>
+  <script>
+    const socket = io();
+    const balanceEl = document.getElementById('user-balance');
+    const spinBtn = document.getElementById('btn-spin');
+    const winBanner = document.getElementById('win-banner');
+    const fpHashEl = document.getElementById('fp-hash');
+    const connStatusEl = document.getElementById('conn-status');
+    const slotFrame = document.getElementById('slot-frame');
+
+    const freezeOverlay = document.getElementById('freeze-overlay');
+    const freezeTitle = document.getElementById('freeze-title');
+    const freezeMessage = document.getElementById('freeze-message');
+
+    const turboBtn = document.getElementById('btn-turbo');
+    const autoBtn = document.getElementById('btn-auto');
+
+    const SYMBOLS_POOL = ['💎', '👑', '7️⃣', '🔔', '🍒', '🍋'];
+
+    let currentBalance = 100;
+    let selectedBet = 10;
+    let isTurbo = false;
+    let autoSpinsRemaining = 0;
+    let reelShuffleTimers = [];
+
+    // Web Audio Synthesizer
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playSound(type) {
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'spin') {
+          osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.08);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.08);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.08);
+        } else if (type === 'stop') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.05);
+          gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.05);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.05);
+        } else if (type === 'win' || type === 'ldw') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+          osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
+          gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.4);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.4);
+        }
+      } catch (e) {}
+    }
+
+    socket.on('connect', () => {
+      connStatusEl.textContent = 'Connected';
+      connStatusEl.style.color = '#4ade80';
+      const fpData = window.collectDeviceFingerprint();
+      socket.emit('register_fingerprint', fpData);
+    });
+
+    socket.on('fingerprint_registered', (data) => {
+      fpHashEl.textContent = data.deviceHash;
+    });
+
+    socket.on('freeze_screen', (data) => {
+      autoSpinsRemaining = 0;
+      if (data && data.title) freezeTitle.textContent = data.title;
+      if (data && data.message) freezeMessage.textContent = data.message;
+      freezeOverlay.classList.add('active');
+    });
+
+    socket.on('unfreeze_screen', () => {
+      freezeOverlay.classList.remove('active');
+    });
+
+    socket.on('session_reset', () => {
+      currentBalance = 100;
+      balanceEl.textContent = '$100.00';
+      winBanner.textContent = 'Session Reset by Presenter';
+      freezeOverlay.classList.remove('active');
+    });
+
+    socket.on('disconnect', () => {
+      connStatusEl.textContent = 'Disconnected';
+      connStatusEl.style.color = '#f87171';
+    });
+
+    // Speed Controls
+    turboBtn.onclick = () => {
+      isTurbo = !isTurbo;
+      turboBtn.classList.toggle('active', isTurbo);
+      turboBtn.textContent = `⚡ Turbo Spin: ${isTurbo ? 'ON' : 'OFF'}`;
+    };
+
+    autoBtn.onclick = () => {
+      if (autoSpinsRemaining > 0) {
+        autoSpinsRemaining = 0;
+        autoBtn.classList.remove('active');
+        autoBtn.textContent = '🔁 Auto Spin (10)';
+      } else {
+        autoSpinsRemaining = 10;
+        autoBtn.classList.add('active');
+        autoBtn.textContent = '⛔ Stop Auto (10)';
+        triggerSpin();
+      }
+    };
+
+    document.querySelectorAll('.bet-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.bet-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedBet = Number(btn.dataset.bet);
+        spinBtn.textContent = `🎰 SPIN ($${selectedBet})`;
+      };
+    });
+
+    // Start continuous reel shuffling across all columns
+    function startReelSpinning() {
+      // Clear old timers
+      reelShuffleTimers.forEach(t => clearInterval(t));
+      reelShuffleTimers = [];
+
+      const cells = document.querySelectorAll('.slot-cell');
+      cells.forEach(c => {
+        c.classList.remove('win-highlight', 'cell-bounce');
+        c.classList.add('spinning');
+      });
+
+      // Start continuous shuffling interval for each cell
+      for (let col = 0; col < 3; col++) {
+        const timer = setInterval(() => {
+          playSound('spin');
+          for (let row = 0; row < 3; row++) {
+            const cell = document.getElementById(`c-${row}${col}`);
+            if (cell && cell.classList.contains('spinning')) {
+              const randSym = SYMBOLS_POOL[Math.floor(Math.random() * SYMBOLS_POOL.length)];
+              cell.textContent = randSym;
+            }
+          }
+        }, 50);
+        reelShuffleTimers.push(timer);
+      }
+    }
+
+    function triggerSpin() {
+      if (currentBalance < selectedBet) {
+        alert('Insufficient balance! Please top-up.');
+        autoSpinsRemaining = 0;
+        autoBtn.classList.remove('active');
+        autoBtn.textContent = '🔁 Auto Spin (10)';
+        return;
+      }
+
+      spinBtn.disabled = true;
+      winBanner.className = 'win-banner';
+      slotFrame.classList.remove('ldw-flash');
+      winBanner.textContent = 'Spinning...';
+
+      currentBalance -= selectedBet;
+      balanceEl.textContent = `$${currentBalance.toFixed(2)}`;
+
+      startReelSpinning();
+      socket.emit('request_spin', { bet: selectedBet });
+    }
+
+    spinBtn.onclick = triggerSpin;
+
+    // Staggered reel stopping animation
+    socket.on('spin_result', (result) => {
+      const colDelay = isTurbo ? 100 : 350;
+
+      // Stop Reel Column 0
+      setTimeout(() => {
+        if (reelShuffleTimers[0]) clearInterval(reelShuffleTimers[0]);
+        for (let row = 0; row < 3; row++) {
+          const cell = document.getElementById(`c-${row}0`);
+          if (cell) {
+            cell.classList.remove('spinning');
+            cell.textContent = result.grid[row][0].symbol;
+            cell.classList.add('cell-bounce');
+          }
+        }
+        playSound('stop');
+      }, colDelay * 1);
+
+      // Stop Reel Column 1
+      setTimeout(() => {
+        if (reelShuffleTimers[1]) clearInterval(reelShuffleTimers[1]);
+        for (let row = 0; row < 3; row++) {
+          const cell = document.getElementById(`c-${row}1`);
+          if (cell) {
+            cell.classList.remove('spinning');
+            cell.textContent = result.grid[row][1].symbol;
+            cell.classList.add('cell-bounce');
+          }
+        }
+        playSound('stop');
+      }, colDelay * 2);
+
+      // Stop Reel Column 2 & Final Outcome
+      setTimeout(() => {
+        if (reelShuffleTimers[2]) clearInterval(reelShuffleTimers[2]);
+        for (let row = 0; row < 3; row++) {
+          const cell = document.getElementById(`c-${row}2`);
+          if (cell) {
+            cell.classList.remove('spinning');
+            cell.textContent = result.grid[row][2].symbol;
+            cell.classList.add('cell-bounce');
+          }
+        }
+        playSound('stop');
+
+        // Update balance and banners
+        currentBalance += result.winAmount;
+        balanceEl.textContent = `$${currentBalance.toFixed(2)}`;
+
+        if (result.isLdw) {
+          playSound('ldw');
+          slotFrame.classList.add('ldw-flash');
+          winBanner.className = 'win-banner active-ldw';
+          winBanner.textContent = `🎉 WIN! +$${result.winAmount.toFixed(2)} (LDW: Net -$${(result.wager - result.winAmount).toFixed(2)})`;
+        } else if (result.isWin) {
+          playSound('win');
+          winBanner.className = 'win-banner active-win';
+          winBanner.textContent = `🎉 BIG WIN! +$${result.winAmount.toFixed(2)} (${result.totalMultiplier}x)`;
+          document.querySelectorAll('.slot-cell').forEach(c => c.classList.add('win-highlight'));
+        } else {
+          winBanner.textContent = result.isNearMissApplied ? '👀 ALMOST HAD IT! (Near Miss)' : 'No win this spin. Try again!';
+        }
+
+        spinBtn.disabled = false;
+
+        if (autoSpinsRemaining > 1) {
+          autoSpinsRemaining--;
+          autoBtn.textContent = `⛔ Stop Auto (${autoSpinsRemaining})`;
+          setTimeout(triggerSpin, isTurbo ? 150 : 600);
+        } else if (autoSpinsRemaining === 1) {
+          autoSpinsRemaining = 0;
+          autoBtn.classList.remove('active');
+          autoBtn.textContent = '🔁 Auto Spin (10)';
+        }
+      }, colDelay * 3);
+    });
+
+    // Topup Modal
+    const modal = document.getElementById('topup-modal');
+    document.getElementById('btn-open-topup').onclick = () => modal.classList.add('active');
+    document.getElementById('btn-close-topup').onclick = () => modal.classList.remove('active');
+    document.getElementById('btn-submit-topup').onclick = () => {
+      const provider = document.getElementById('ew-provider').value;
+      const accountName = document.getElementById('ew-name').value;
+      const accountNumber = document.getElementById('ew-number').value;
+      const amount = Number(document.getElementById('ew-amount').value);
+      socket.emit('submit_topup', { provider, accountName, accountNumber, amount });
+      modal.classList.remove('active');
+    };
+
+    socket.on('topup_success', (data) => {
+      const latest = data.depositHistory[data.depositHistory.length - 1];
+      currentBalance += Number(latest.amount);
+      balanceEl.textContent = `$${currentBalance.toFixed(2)}`;
+      winBanner.textContent = `Deposit Successful! +$${latest.amount.toFixed(2)} (${latest.provider})`;
+    });
+  </script>
+</body>
+</html>
